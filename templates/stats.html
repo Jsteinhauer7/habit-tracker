@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Habit Stats</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+            color: white;
+        }
+        .card {
+            background: rgba(255,255,255,0.08);
+            border: none;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            color: white;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 12px;
+        }
+        .stat-box {
+            background: rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        .stat-label {
+            font-size: 0.75rem;
+            opacity: 0.6;
+        }
+        .btn-back {
+            background: rgba(102,126,234,0.3);
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            padding: 8px 20px;
+        }
+        .progress {
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.1);
+        }
+        .progress-bar {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 4px;
+        }
+        .empty-msg { text-align: center; opacity: 0.5; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <div class="container mt-5" style="max-width: 660px;">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="fw-bold mb-0">Your Stats</h1>
+            <a href="/" class="btn btn-back">Back</a>
+        </div>
+
+        {% if stats_data %}
+            {% for item in stats_data %}
+                <div class="stat-card">
+                    <div class="d-flex align-items-center mb-3">
+                        <span style="font-size:1.4rem;">{{ item.icon }}</span>
+                        <span class="fw-semibold ms-2 fs-5">{{ item.habit.name }}</span>
+                        <span class="ms-2" style="opacity:0.5; font-size:0.85rem;">{{ item.habit.category }}</span>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <div class="stat-box">
+                                <div class="stat-number">{{ item.total }}</div>
+                                <div class="stat-label">Total Days</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="stat-box">
+                                <div class="stat-number">🔥 {{ item.streak }}</div>
+                                <div class="stat-label">Current Streak</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="stat-box">
+                                <div class="stat-number">⭐ {{ item.best_streak }}</div>
+                                <div class="stat-label">Best Streak</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stat-label mb-1">Completion rate (last 30 days)</div>
+                    <div class="progress">
+                        <div class="progress-bar" style="width: {{ [item.total, 30] | min * 100 // 30 }}%"></div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="empty-msg">No habits yet — add some on the main page!</p>
+        {% endif %}
+    </div>
+</body>
+</html>

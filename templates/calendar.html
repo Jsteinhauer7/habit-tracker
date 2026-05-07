@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Monthly Calendar</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+            color: white;
+        }
+        .habit-row {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+        }
+        .day-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        .day-box {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
+        .day-box.completed { background: #32c864; font-weight: 700; }
+        .day-box.today { border: 2px solid white; }
+        .btn-back {
+            background: rgba(102,126,234,0.3);
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            color: white !important;
+            font-weight: 600;
+            padding: 8px 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-5" style="max-width: 700px;">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="fw-bold mb-0">{{ today.strftime('%B %Y') }}</h1>
+            <a href="/" class="btn btn-back">Back</a>
+        </div>
+
+        {% for item in calendar_data %}
+            <div class="habit-row">
+                <div class="fw-semibold">
+                    {{ item.icon }} {{ item.habit.name }}
+                    <span style="opacity:0.5; font-size:0.85rem; margin-left:8px;">{{ item.habit.category }}</span>
+                </div>
+                <div class="day-grid">
+                    {% for day in range(1, days_in_month + 1) %}
+                        <div class="day-box
+                            {{ 'completed' if day in item.completion_days else '' }}
+                            {{ 'today' if day == today.day else '' }}">
+                            {{ day }}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</body>
+</html>

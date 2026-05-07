@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Habit Tracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+            color: white;
+        }
+        body.light {
+            background: linear-gradient(135deg, #e8eaf6, #e3f2fd);
+            color: #1a1a2e;
+        }
+        body.light .card,
+        body.light .habit-card,
+        body.light .stat-box {
+            background: rgba(0,0,0,0.05);
+            color: #1a1a2e;
+        }
+        body.light .form-control,
+        body.light .form-select {
+            background: rgba(0,0,0,0.05);
+            border-color: rgba(0,0,0,0.2);
+         color: #1a1a2e;
+        }
+        .card {
+            background: rgba(255,255,255,0.08);
+            border: none;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            color: white;
+        }
+        .habit-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+        }
+        .habit-card.done {
+            background: rgba(50,200,100,0.12);
+            border-left: 4px solid #32c864;
+        }
+        .form-control, .form-select {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            color: white;
+            padding: 10px 16px;
+        }
+        .form-control::placeholder { color: rgba(255,255,255,0.5); }
+        .form-control:focus, .form-select:focus {
+            background: rgba(255,255,255,0.15);
+            border-color: rgba(255,255,255,0.4);
+            color: white;
+            box-shadow: none;
+        }
+        .form-select option { background: #1a1a2e; color: white; }
+        .btn-add {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            padding: 10px 20px;
+        }
+        .btn-complete {
+            background: rgba(50,200,100,0.2);
+            border: 2px solid #32c864;
+            border-radius: 10px;
+            color: #32c864;
+            font-size: 0.85rem;
+            padding: 5px 12px;
+        }
+        .btn-complete.done {
+            background: #32c864;
+            color: white;
+        }
+        .btn-delete {
+            background: rgba(220,50,50,0.2);
+            border: 2px solid #dc3232;
+            border-radius: 10px;
+            color: #dc3232;
+            font-size: 0.85rem;
+            padding: 5px 12px;
+        }
+        .btn-edit {
+            background: rgba(255,200,50,0.2);
+            border: 2px solid #ffc832;
+            border-radius: 10px;
+            color: #ffc832;
+            font-size: 0.85rem;
+            padding: 5px 12px;
+        }
+        .btn-stats {
+            background: rgba(102,126,234,0.3);
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            color: white !important;
+            font-weight: 600;
+            padding: 8px 20px;
+        }
+        .week-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            flex-direction: column;
+        }
+        .week-dot.completed { background: #32c864; }
+        .week-dot.today { border: 2px solid white; }
+        .streak { font-size: 0.82rem; opacity: 0.7; }
+        .edit-form { display: none; margin-top: 10px; }
+        .empty-msg { text-align: center; opacity: 0.5; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <div class="container mt-5" style="max-width: 660px;">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <h1 class="fw-bold mb-0">Habit Tracker</h1>
+            <div class="d-flex gap-2">
+                <button class="btn btn-stats" onclick="toggleTheme()" id="theme-btn">☀️ Light</button>
+                <a href="/stats" class="btn btn-stats">Stats</a>
+                <a href="/calendar" class="btn btn-stats">Calendar</a>
+                <a href="/export" class="btn btn-stats">Export</a>
+        </div>
+    </div>
+        <p class="mb-4" style="opacity:0.5;">{{ today.strftime('%A, %B %d %Y') }}</p>
+
+        <div class="card p-4 mb-4 shadow">
+            <form action="/add" method="POST">
+                <div class="d-flex gap-2 mb-2">
+                    <input type="text" name="name" placeholder="Add a new habit..." required class="form-control">
+                    <button type="submit" class="btn btn-add">Add</button>
+                </div>
+                <select name="category" class="form-select mt-2">
+                    {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                    {% endfor %}
+                </select>
+                <select name="goal" class="form-select mt-2">
+                    {% for i in range(1, 8) %}
+                        <option value="{{ i }}">{{ i }} day{{ 's' if i > 1 else '' }} per week</option>
+                    {% endfor %}
+                </select>
+            </form>
+        </div>
+
+        {% if habit_data %}
+            <div id="habit-list">
+            {% for item in habit_data %}
+                <div class="habit-card {{ 'done' if item.completed_today else '' }}" data-id="{{ item.habit.id }}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span style="font-size:1.2rem;">{{ item.icon }}</span>
+                            <span class="fw-semibold ms-2">{{ item.habit.name }}</span>
+                            <span class="ms-2 streak">
+                                {% if item.streak >= 30 %}🔥 {{ item.streak }} days — Unstoppable!
+                                {% elif item.streak >= 14 %}🔥 {{ item.streak }} days — On fire!
+                                {% elif item.streak >= 7 %}🔥 {{ item.streak }} days — Great week!
+                                {% elif item.streak >= 3 %}🔥 {{ item.streak }} days — Building momentum!
+                                {% elif item.streak > 0 %}🔥 {{ item.streak }} day streak
+                                {% else %}Start your streak today!
+                                {% endif %}
+                            </span>
+                            <span class="ms-2" style="font-size:0.8rem; opacity:0.6;">
+                                {{ item.completions_this_week }}/{{ item.habit.goal }} this week
+                                {% if item.goal_met %}✅{% endif %}
+                            </span>
+                        </div>
+                        <div>
+                            {% if not item.completed_today %}
+                                <div class="d-flex gap-2 align-items-center mb-2">
+                                    <button class="btn btn-edit" onclick="toggleEdit({{ item.habit.id }})">Edit</button>
+                                    <a href="/delete/{{ item.habit.id }}" class="btn btn-delete">Delete</a>
+                                </div>
+                                <form action="/complete/{{ item.habit.id }}" method="POST" class="d-flex gap-2 align-items-center">
+                                    <input type="text" name="note" placeholder="Add a note... (optional)" class="form-control" style="font-size:0.8rem; padding: 5px 10px;">
+                                    <button type="submit" class="btn btn-complete">Done</button>
+                                </form>
+                            {% else %}
+                                <div class="d-flex gap-2 align-items-center">
+                                    <span class="btn btn-complete done">✓</span>
+                                    <button class="btn btn-edit" onclick="toggleEdit({{ item.habit.id }})">Edit</button>
+                                    <a href="/delete/{{ item.habit.id }}" class="btn btn-delete">Delete</a>
+                                </div>
+                                {% set today_completion = item.habit.completions | selectattr('date_completed', 'equalto', today) | first | default(none) %}
+                                {% if today_completion and today_completion.note %}
+                                    <div style="font-size:0.78rem; opacity:0.6; margin-top:4px;">📝 {{ today_completion.note }}</div>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+                        {% for d in item.week_dates %}
+                            <div class="week-dot {{ 'completed' if d in item.completion_dates else '' }} {{ 'today' if d == today else '' }}">
+                                <span>{{ d.strftime('%a')[0] }}</span>
+                                <span>{{ d.day }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="edit-form" id="edit-{{ item.habit.id }}">
+                        <form action="/edit/{{ item.habit.id }}" method="POST" class="d-flex gap-2 mt-2">
+                            <input type="text" name="name" value="{{ item.habit.name }}" class="form-control">
+                            <select name="category" class="form-select">
+                                {% for cat in categories %}
+                                    <option value="{{ cat }}" {{ 'selected' if cat == item.habit.category else '' }}>{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="goal" class="form-select">
+                                {% for i in range(1, 8) %}
+                                    <option value="{{ i }}" {{ 'selected' if i == item.habit.goal else '' }}>{{ i }}x/week</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-add">Save</button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+            </div>
+        {% else %}
+            <p class="empty-msg">No habits yet — add one above!</p>
+        {% endif %}
+    </div>
+
+    <script>
+        function toggleEdit(id) {
+            const form = document.getElementById('edit-' + id);
+            form.style.display = form.style.display === 'block' ? 'none' : 'block';
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        const totalHabits = {{ habit_data | length }};
+        const completedHabits = {{ habit_data | selectattr('completed_today') | list | length }};
+
+        if (totalHabits > 0 && completedHabits === totalHabits) {
+            confetti({
+                particleCount: 150,
+                spread: 80,
+                origin: { y: 0.6 },
+             colors: ['#667eea', '#764ba2', '#32c864', '#ffc832']
+            });
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light');
+            const btn = document.getElementById('theme-btn');
+            btn.textContent = document.body.classList.contains('light') ? '🌙 Dark' : '☀️ Light';
+            localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+        }
+
+        if (localStorage.getItem('theme') === 'light') {
+            document.body.classList.add('light');
+            document.getElementById('theme-btn').textContent = '🌙 Dark';
+        }
+
+        const habitList = document.getElementById('habit-list');
+        if (habitList) {
+            Sortable.create(habitList, {
+                animation: 150,
+                handle: '.habit-card',
+                onEnd: function() {
+                    const order = [...habitList.querySelectorAll('.habit-card')]
+                        .map(el => el.dataset.id);
+                    fetch('/reorder', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ order: order })
+                    });
+                }
+            });
+        }
+    </script>
+</body>
+</html>
